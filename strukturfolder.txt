@@ -1,0 +1,376 @@
+# 📁 Struktur Folder - Sistem Pakar Troubleshooting Komputer v1.5.0
+
+```
+sistem-pakar-komputer/
+│
+├── 📄 package.json                    # Dependencies & scripts
+├── 📄 tsconfig.json                   # TypeScript config
+├── 📄 tsconfig.node.json              # Node TypeScript config
+├── 📄 electron.vite.config.ts         # Electron Vite config
+├── 📄 README.md                       # Dokumentasi utama
+├── 📄 BUILD-GUIDE.md                  # Panduan build & distribusi
+├── 📄 STRUKTUR-FOLDER.md              # File ini
+│
+├── 📁 prisma/                         # Database Layer
+│   ├── 📄 schema.prisma               # Database schema (MySQL) ✅ UPDATED v1.5.0
+│   ├── 📄 seed.ts                     # Data seeding
+│   ├── 📄 tsconfig.json               # TypeScript config untuk seed
+│   └── 📁 migrations/                 # Migration files
+│
+├── 📁 python-agent/                   # Python Monitoring Agent
+│   ├── 📄 agent.py                    # Main agent
+│   ├── 📄 requirements.txt            # Python dependencies
+│   └── 📁 dist/                       # PyInstaller build output
+│       └── 📄 agent.exe               # Compiled agent for Windows
+│
+├── 📁 public/                         # Static Assets
+│   ├── 📄 icon.ico                    # Windows icon
+│   ├── 📄 icon.icns                   # macOS icon
+│   └── 📄 icon.png                    # Linux icon
+│
+├── 📁 src/                            # Source Code
+│   │
+│   ├── 📁 main/                       # Electron Main Process
+│   │   ├── 📄 index.ts                # Main entry point
+│   │   ├── 📄 preload.ts              # Preload script
+│   │   │
+│   │   └── 📁 server/                 # Backend Express Server
+│   │       ├── 📄 index.ts            # Server entry, Prisma init
+│   │       │
+│   │       ├── 📁 middleware/
+│   │       │   └── 📄 auth.ts         # JWT authentication middleware
+│   │       │
+│   │       ├── 📁 engines/
+│   │       │   └── 📄 forwardChaining.ts  # Forward Chaining inference engine
+│   │       │
+│   │       └── 📁 routes/             # API Endpoints
+│   │           ├── 📄 auth.ts         # POST /login, /register, /logout
+│   │           ├── 📄 user.ts         # CRUD /users
+│   │           ├── 📄 gejala.ts       # CRUD /gejala
+│   │           ├── 📄 kerusakan.ts    # CRUD /kerusakan
+│   │           ├── 📄 solusi.ts       # CRUD /solusi + langkah-langkah
+│   │           ├── 📄 rule.ts         # CRUD /rules (forward & backward)
+│   │           ├── 📄 diagnosa.ts     # POST /diagnosa, /diagnosa/from-scan
+│   │           ├── 📄 kasus.ts        # CRUD /kasus ✅ UPDATED v1.5.0
+│   │           ├── 📄 agent.ts        # POST /agent/data, GET /agent/user-id
+│   │           ├── 📄 notifikasi.ts   # CRUD /notifikasi
+│   │           ├── 📄 dashboard.ts    # GET /dashboard/stats
+│   │           └── 📄 backup.ts       # POST /backup, /restore
+│   │
+│   └── 📁 renderer/                   # Frontend React
+│       ├── 📄 main.tsx                # React entry point
+│       ├── 📄 App.tsx                 # Main App dengan routing ✅ UPDATED v1.5.0
+│       │
+│       ├── 📁 styles/
+│       │   └── 📄 globals.css         # Tailwind CSS + custom styles
+│       │
+│       ├── 📁 utils/
+│       │   └── 📄 api.ts              # Axios instance + interceptors
+│       │
+│       ├── 📁 hooks/
+│       │   └── 📄 useDebounce.ts      # Custom hooks
+│       │
+│       ├── 📁 contexts/
+│       │   ├── 📄 AuthContext.tsx     # Auth state management
+│       │   └── 📄 ThemeContext.tsx    # Dark/Light mode
+│       │
+│       ├── 📁 components/
+│       │   ├── 📁 common/
+│       │   │   ├── 📄 index.tsx       # Card, Badge, Alert, Modal, LoadingSpinner, etc.
+│       │   │   ├── 📄 Button.tsx      # Reusable Button component
+│       │   │   └── 📄 Input.tsx       # Reusable Input component
+│       │   │
+│       │   └── 📁 layouts/
+│       │       ├── 📄 AuthLayout.tsx      # Login/Register layout
+│       │       ├── 📄 UserLayout.tsx      # User dashboard layout
+│       │       ├── 📄 AdminLayout.tsx     # Admin dashboard layout
+│       │       └── 📄 TeknisiLayout.tsx   # Teknisi dashboard layout
+│       │
+│       └── 📁 pages/
+│           │
+│           ├── 📁 auth/               # Authentication Pages
+│           │   ├── 📄 LoginPage.tsx
+│           │   └── 📄 RegisterPage.tsx
+│           │
+│           ├── 📁 user/               # User Pages
+│           │   ├── 📄 UserDashboard.tsx        # Main user dashboard
+│           │   ├── 📄 KonsultasiPage.tsx       # Manual symptom consultation
+│           │   ├── 📄 ScanLaptopPage.tsx       # Hardware scan detection
+│           │   ├── 📄 HasilDiagnosaPage.tsx    # Diagnosis results ✅ UPDATED v1.5.0
+│           │   ├── 📄 SolusiPage.tsx           # Solution steps viewer
+│           │   ├── 📄 KirimKasusPage.tsx       # Send case to technician
+│           │   ├── 📄 RiwayatPage.tsx          # Diagnosis history
+│           │   ├── 📄 UserNotifikasiPage.tsx   # User notifications
+│           │   └── 📄 UserProfilPage.tsx       # User profile settings
+│           │
+│           ├── 📁 admin/              # Admin Pages
+│           │   ├── 📄 AdminDashboard.tsx       # Main admin dashboard
+│           │   ├── 📄 GejalaPage.tsx           # Manage symptoms (CRUD)
+│           │   ├── 📄 KerusakanPage.tsx        # Manage damages (CRUD)
+│           │   ├── 📄 AdminSolusiPage.tsx      # Manage solutions + steps
+│           │   ├── 📄 RuleForwardPage.tsx      # Manage forward rules
+│           │   ├── 📄 RuleBackwardPage.tsx     # Manage backward rules
+│           │   ├── 📄 AdminUserPage.tsx        # User management (CRUD)
+│           │   ├── 📄 KonfigurasiScanPage.tsx  # Scan threshold settings
+│           │   └── 📄 BackupPage.tsx           # Backup & restore
+│           │
+│           └── 📁 teknisi/            # Technician Pages
+│               ├── 📄 TeknisiDashboard.tsx     # Main dashboard ✅ UPDATED v1.5.0
+│               ├── 📄 KasusMasukPage.tsx       # Incoming cases list ✅ UPDATED v1.5.0
+│               ├── 📄 DaftarAnalisisPage.tsx   # Cases list for analysis ✨ NEW v1.5.0
+│               ├── 📄 AnalisisKasusPage.tsx    # Case analysis detail ✅ UPDATED v1.5.0
+│               └── 📄 SaranRulePage.tsx        # Suggest new rules
+│
+├── 📁 dist/                           # Build output (generated)
+│   ├── 📁 main/                       # Compiled main process
+│   ├── 📁 preload/                    # Compiled preload
+│   └── 📁 renderer/                   # Compiled renderer
+│
+└── 📁 release/                        # Installer output (generated)
+    ├── 📄 Sistem Pakar Setup.exe      # Windows installer
+    └── 📁 win-unpacked/               # Portable version
+```
+
+---
+
+## 📊 Statistik Project v1.5.0
+
+| Kategori | Jumlah |
+|----------|--------|
+| Total Files | 65+ |
+| Backend Routes | 12 |
+| Frontend Pages | 23 |
+| Components | 8 |
+| Database Models | 20+ |
+| Layouts | 4 |
+
+---
+
+## 🔄 Data Flow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        FRONTEND (React)                          │
+├─────────────────────────────────────────────────────────────────┤
+│  User Pages          Admin Pages         Teknisi Pages          │
+│  ───────────         ───────────         ─────────────          │
+│  • Dashboard         • Dashboard         • Dashboard            │
+│  • Konsultasi        • Gejala CRUD       • Kasus Masuk          │
+│  • Scan Laptop       • Kerusakan CRUD    • Daftar Analisis ✨   │
+│  • Hasil Diagnosa    • Solusi CRUD       • Analisis Kasus       │
+│  • Kirim Kasus       • Rule CRUD         • Saran Rule           │
+│  • Riwayat           • User CRUD                                │
+│  • Notifikasi        • Konfigurasi Scan                         │
+│  • Profil            • Backup/Restore                           │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │ HTTP API (axios)
+                            ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     BACKEND (Express.js)                         │
+├─────────────────────────────────────────────────────────────────┤
+│  Routes:                                                         │
+│  • /api/auth         → Login, Register, Logout                  │
+│  • /api/users        → User management                          │
+│  • /api/gejala       → Symptoms CRUD                            │
+│  • /api/kerusakan    → Damages CRUD                             │
+│  • /api/solusi       → Solutions + Steps CRUD                   │
+│  • /api/rules        → Forward & Backward rules                 │
+│  • /api/diagnosa     → Diagnosis + from-scan + history          │
+│  • /api/kasus        → Cases CRUD + take + status ✅            │
+│  • /api/agent        → Python agent data + user-id              │
+│  • /api/notifikasi   → Notifications                            │
+│  • /api/dashboard    → Statistics (user, admin, teknisi)        │
+│  • /api/backup       → Backup & Restore                         │
+├─────────────────────────────────────────────────────────────────┤
+│  Engines:                                                        │
+│  • ForwardChainingEngine → CF calculation, rule matching        │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │ Prisma ORM
+                            ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      DATABASE (MySQL)                            │
+├─────────────────────────────────────────────────────────────────┤
+│  Tables:                                                         │
+│  • users, sessions                                               │
+│  • kategoris, gejalas, kerusakans                               │
+│  • solusis, langkah_solusis, solusi_kerusakans                  │
+│  • rule_forwards, rule_gejala_items                             │
+│  • diagnosas, diagnosa_gejalas, diagnosa_results                │
+│  • kasuses, kasus_kerusakans, kasus_attachments, kasus_histories│
+│  • notifikasis, feedbacks, saran_rules                          │
+│  • system_scans, scan_snapshots, scan_gejalas                   │
+│  • agent_configs, gejala_mappings, backups                      │
+└─────────────────────────────────────────────────────────────────┘
+                            ▲
+                            │ HTTP API
+┌───────────────────────────┴─────────────────────────────────────┐
+│                     PYTHON AGENT                                 │
+├─────────────────────────────────────────────────────────────────┤
+│  • Hardware monitoring (CPU, RAM, Disk, Temp)                   │
+│  • Auto userId fetching                                         │
+│  • Sends data to /api/agent/data every 60s                      │
+│  • Detects symptoms based on thresholds                         │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🗺️ Route Structure
+
+### User Routes (`/user/*`)
+```
+/user
+├── /dashboard          → UserDashboard
+├── /konsultasi         → KonsultasiPage
+├── /scan-laptop        → ScanLaptopPage
+├── /hasil-diagnosa     → HasilDiagnosaPage (redirect to latest)
+├── /hasil-diagnosa/:id → HasilDiagnosaPage (specific diagnosa)
+├── /solusi             → SolusiPage
+├── /solusi/:kerusakanId→ SolusiPage (specific kerusakan)
+├── /riwayat            → RiwayatPage
+├── /kirim-kasus        → KirimKasusPage
+├── /profil             → UserProfilPage
+└── /notifikasi         → UserNotifikasiPage
+```
+
+### Admin Routes (`/admin/*`)
+```
+/admin
+├── /dashboard          → AdminDashboard
+├── /gejala             → GejalaPage
+├── /kerusakan          → KerusakanPage
+├── /solusi             → AdminSolusiPage
+├── /aturan-forward     → RuleForwardPage
+├── /aturan-backward    → RuleBackwardPage
+├── /user               → AdminUserPage
+├── /backup             → BackupPage
+├── /konfigurasi-scan   → KonfigurasiScanPage
+└── /notifikasi         → UserNotifikasiPage
+```
+
+### Teknisi Routes (`/teknisi/*`)
+```
+/teknisi
+├── /dashboard          → TeknisiDashboard
+├── /kasus              → KasusMasukPage
+├── /analisis           → DaftarAnalisisPage ✨ NEW
+├── /analisis/:id       → AnalisisKasusPage
+├── /saran-rule         → SaranRulePage
+├── /profil             → UserProfilPage
+└── /notifikasi         → UserNotifikasiPage
+```
+
+---
+
+## 📝 API Endpoints Summary
+
+### Authentication
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/auth/login | User login |
+| POST | /api/auth/register | User registration |
+| POST | /api/auth/logout | User logout |
+
+### Diagnosa
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/diagnosa/start | Start manual diagnosis |
+| POST | /api/diagnosa/from-scan | Diagnosis from scan |
+| GET | /api/diagnosa/history | Get user's diagnosis history |
+| GET | /api/diagnosa/:id | Get diagnosis by ID |
+| POST | /api/diagnosa/:id/feedback | Submit feedback |
+
+### Kasus (✅ Updated v1.5.0)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/kasus | List all cases (teknisi/admin) |
+| GET | /api/kasus/my | List user's cases |
+| GET | /api/kasus/:id | Get case by ID |
+| POST | /api/kasus | Create new case |
+| POST | /api/kasus/:id/take | Teknisi take case |
+| PATCH | /api/kasus/:id/status | Update case status |
+| PATCH | /api/kasus/:id/assign | Assign teknisi to case |
+
+### Dashboard
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/dashboard/user | User statistics |
+| GET | /api/dashboard/admin | Admin statistics |
+| GET | /api/dashboard/teknisi | Teknisi statistics |
+
+---
+
+## 🔐 User Roles & Access
+
+| Role | Access |
+|------|--------|
+| USER | Dashboard, Konsultasi, Scan, Hasil Diagnosa, Riwayat, Kirim Kasus, Profil |
+| TEKNISI | Dashboard, Kasus Masuk, Daftar Analisis, Analisis Kasus, Saran Rule, Profil |
+| ADMIN | Full access + User Management + Backup + Konfigurasi |
+
+---
+
+## 🚀 Quick Start Commands
+
+```bash
+# Install dependencies
+npm install
+
+# Setup database
+npx prisma generate
+npx prisma migrate dev --name init
+npx prisma db seed
+
+# Development
+npm run dev
+
+# Build for production
+npm run build
+npm run dist:win
+
+# Python Agent
+cd python-agent
+pip install -r requirements.txt
+python agent.py
+```
+
+---
+
+## 📦 Version History
+
+| Version | Date | Changes |
+|---------|------|---------|
+| 1.0.0 | - | Initial release |
+| 1.1.0 | - | Added Python Agent |
+| 1.2.0 | - | Added Scan Detection |
+| 1.3.0 | - | Added Solusi Steps, Seeding |
+| 1.4.0 | - | Auto-fill Kirim Kasus, Fixed TypeScript errors |
+| 1.5.0 | Dec 2024 | **Major Update:** |
+| | | • Fixed Teknisi routing & blank page |
+| | | • Added DaftarAnalisisPage for /teknisi/analisis |
+| | | • Fixed AnalisisKasusPage to match backend response |
+| | | • Fixed TeknisiDashboard undefined error |
+| | | • Fixed HasilDiagnosaPage for no-ID access |
+| | | • Updated schema.prisma with @db.Text fields |
+| | | • Fixed kasus.ts for long description support |
+| | | • Fixed KasusMasukPage links |
+
+---
+
+## 📋 Files Updated in v1.5.0
+
+| File | Location | Status |
+|------|----------|--------|
+| `schema.prisma` | `prisma/` | ✅ Updated (@db.Text fields) |
+| `kasus.ts` | `src/main/server/routes/` | ✅ Updated (better error handling) |
+| `App.tsx` | `src/renderer/` | ✅ Updated (fixed teknisi routes) |
+| `TeknisiDashboard.tsx` | `src/renderer/pages/teknisi/` | ✅ Updated (optional chaining) |
+| `KasusMasukPage.tsx` | `src/renderer/pages/teknisi/` | ✅ Updated (links to analisis) |
+| `DaftarAnalisisPage.tsx` | `src/renderer/pages/teknisi/` | ✨ NEW |
+| `AnalisisKasusPage.tsx` | `src/renderer/pages/teknisi/` | ✅ Updated (match backend) |
+| `HasilDiagnosaPage.tsx` | `src/renderer/pages/user/` | ✅ Updated (handle no ID) |
+
+---
+
+*Struktur Folder v1.5.0 - Sistem Pakar Troubleshooting Komputer*
+*Last Updated: December 2024*

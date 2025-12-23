@@ -1,0 +1,535 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== AUTH & USER ====================
+
+model User {
+  id            String    @id @default(uuid())
+  nama          String
+  username      String    @unique
+  email         String    @unique
+  password      String
+  role          Role      @default(USER)
+  status        Status    @default(AKTIF)
+  avatarUrl     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  diagnosas      Diagnosa[]
+  kasusUser      Kasus[]        @relation("KasusUser")
+  kasusTeknisi   Kasus[]        @relation("KasusTeknisi")
+  notifikasis    Notifikasi[]
+  feedbacks      Feedback[]
+  saranRules     SaranRule[]
+  systemScans    SystemScan[]
+  sessions       Session[]
+  kasusHistories KasusHistory[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @db.Text
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+enum Role {
+  ADMIN
+  TEKNISI
+  USER
+}
+
+enum Status {
+  AKTIF
+  NONAKTIF
+}
+
+// ==================== GEJALA & KERUSAKAN ====================
+
+model Kategori {
+  id        String   @id @default(uuid())
+  nama      String   @unique
+  deskripsi String?  @db.Text
+  icon      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  gejalas    Gejala[]
+  kerusakans Kerusakan[]
+
+  @@map("kategoris")
+}
+
+model Gejala {
+  id          String   @id @default(uuid())
+  kode        String   @unique
+  nama        String
+  deskripsi   String?  @db.Text
+  kategoriId  String
+  isFromAgent Boolean  @default(false)
+  agentKey    String?
+  threshold   String?
+  bobot       Float    @default(1.0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  kategori         Kategori           @relation(fields: [kategoriId], references: [id])
+  ruleGejalaItems  RuleGejalaItem[]
+  diagnosaGejalas  DiagnosaGejala[]
+  scanGejalas      ScanGejala[]
+
+  @@map("gejalas")
+}
+
+model Kerusakan {
+  id          String         @id @default(uuid())
+  kode        String         @unique
+  nama        String
+  deskripsi   String?        @db.Text
+  kategoriId  String
+  severity    SeverityLevel  @default(SEDANG)
+  penyebab    String?        @db.Text
+  dampak      String?        @db.Text
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  // Relations
+  kategori          Kategori            @relation(fields: [kategoriId], references: [id])
+  ruleForwards      RuleForward[]
+  solusiKerusakans  SolusiKerusakan[]
+  diagnosaResults   DiagnosaResult[]
+  kasusItems        KasusKerusakan[]
+
+  @@map("kerusakans")
+}
+
+enum SeverityLevel {
+  RENDAH
+  SEDANG
+  TINGGI
+  KRITIS
+}
+
+// ==================== RULE ENGINE ====================
+
+model RuleForward {
+  id           String   @id @default(uuid())
+  kode         String   @unique
+  nama         String
+  deskripsi    String?  @db.Text
+  kerusakanId  String
+  operator     String   @default("AND")
+  minCF        Float    @default(0.6)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  kerusakan       Kerusakan        @relation(fields: [kerusakanId], references: [id])
+  gejalaItems     RuleGejalaItem[]
+  diagnosaResults DiagnosaResult[]
+
+  @@map("rule_forwards")
+}
+
+model RuleGejalaItem {
+  id            String   @id @default(uuid())
+  ruleForwardId String
+  gejalaId      String
+  cfPakar       Float    @default(0.8)
+  urutan        Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  // Relations
+  ruleForward RuleForward @relation(fields: [ruleForwardId], references: [id], onDelete: Cascade)
+  gejala      Gejala      @relation(fields: [gejalaId], references: [id])
+
+  @@unique([ruleForwardId, gejalaId])
+  @@map("rule_gejala_items")
+}
+
+// ==================== SOLUSI (BACKWARD CHAINING) ====================
+
+model Solusi {
+  id               String   @id @default(uuid())
+  kode             String   @unique
+  nama             String
+  deskripsi        String?  @db.Text
+  jenis            String   @default("MANUAL")
+  tingkatKesulitan String   @default("MUDAH")
+  estimasiWaktu    Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  solusiKerusakans SolusiKerusakan[]
+  langkahSolusis   LangkahSolusi[]
+
+  @@map("solusis")
+}
+
+model SolusiKerusakan {
+  id          String   @id @default(uuid())
+  solusiId    String
+  kerusakanId String
+  prioritas   Int      @default(1)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  solusi    Solusi    @relation(fields: [solusiId], references: [id], onDelete: Cascade)
+  kerusakan Kerusakan @relation(fields: [kerusakanId], references: [id])
+
+  @@unique([solusiId, kerusakanId])
+  @@map("solusi_kerusakans")
+}
+
+model LangkahSolusi {
+  id          String   @id @default(uuid())
+  solusiId    String
+  urutan      Int
+  judul       String
+  deskripsi   String   @db.Text
+  gambarUrl   String?
+  isOtomatis  Boolean  @default(false)
+  scriptPath  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  solusi Solusi @relation(fields: [solusiId], references: [id], onDelete: Cascade)
+
+  @@map("langkah_solusis")
+}
+
+// ==================== DIAGNOSA ====================
+
+model Diagnosa {
+  id        String         @id @default(uuid())
+  userId    String
+  metode    String         @default("FORWARD")
+  status    DiagnosaStatus @default(PROSES)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  // Relations
+  user    User             @relation(fields: [userId], references: [id])
+  gejalas DiagnosaGejala[]
+  results DiagnosaResult[]
+
+  @@map("diagnosas")
+}
+
+model DiagnosaGejala {
+  id         String   @id @default(uuid())
+  diagnosaId String
+  gejalaId   String
+  cfUser     Float    @default(0.8)
+  isFromScan Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  // Relations
+  diagnosa Diagnosa @relation(fields: [diagnosaId], references: [id], onDelete: Cascade)
+  gejala   Gejala   @relation(fields: [gejalaId], references: [id])
+
+  @@unique([diagnosaId, gejalaId])
+  @@map("diagnosa_gejalas")
+}
+
+model DiagnosaResult {
+  id            String   @id @default(uuid())
+  diagnosaId    String
+  kerusakanId   String
+  ruleForwardId String?
+  cfCombine     Float
+  cfFinal       Float
+  ranking       Int      @default(1)
+  createdAt     DateTime @default(now())
+
+  // Relations
+  diagnosa    Diagnosa     @relation(fields: [diagnosaId], references: [id], onDelete: Cascade)
+  kerusakan   Kerusakan    @relation(fields: [kerusakanId], references: [id])
+  ruleForward RuleForward? @relation(fields: [ruleForwardId], references: [id])
+
+  @@map("diagnosa_results")
+}
+
+enum DiagnosaStatus {
+  PROSES
+  SELESAI
+  DIBATALKAN
+}
+
+// ==================== SYSTEM SCAN & AGENT ====================
+
+model SystemScan {
+  id        String     @id @default(uuid())
+  userId    String
+  status    ScanStatus @default(RUNNING)
+  startedAt DateTime   @default(now())
+  endedAt   DateTime?
+  rawData   String?    @db.Text
+
+  // Relations
+  user      User           @relation(fields: [userId], references: [id])
+  gejalas   ScanGejala[]
+  snapshots ScanSnapshot[]
+
+  @@map("system_scans")
+}
+
+model ScanSnapshot {
+  id            String   @id @default(uuid())
+  systemScanId  String
+  cpuTemp       Float?
+  cpuUsage      Float?
+  gpuTemp       Float?
+  gpuUsage      Float?
+  ramUsage      Float?
+  ramTotal      Float?
+  diskUsage     Float?
+  diskTotal     Float?
+  diskHealth    String?
+  networkStatus String?
+  errors        String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  // Relations
+  systemScan SystemScan @relation(fields: [systemScanId], references: [id], onDelete: Cascade)
+
+  @@map("scan_snapshots")
+}
+
+model ScanGejala {
+  id           String   @id @default(uuid())
+  systemScanId String
+  gejalaId     String
+  value        String?
+  confidence   Float    @default(1.0)
+  createdAt    DateTime @default(now())
+
+  // Relations
+  systemScan SystemScan @relation(fields: [systemScanId], references: [id], onDelete: Cascade)
+  gejala     Gejala     @relation(fields: [gejalaId], references: [id])
+
+  @@unique([systemScanId, gejalaId])
+  @@map("scan_gejalas")
+}
+
+enum ScanStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+// ==================== KONFIGURASI AGEN ====================
+
+model AgentConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String   @db.Text
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("agent_configs")
+}
+
+model GejalaMapping {
+  id          String   @id @default(uuid())
+  agentKey    String   @unique
+  gejalaKode  String
+  operator    String   @default(">")
+  threshold   String
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("gejala_mappings")
+}
+
+// ==================== KASUS & TIKET ====================
+
+model Kasus {
+  id             String      @id @default(uuid())
+  userId         String
+  teknisiId      String?
+  judul          String      @db.VarChar(255)
+  deskripsi      String      @db.Text
+  status         KasusStatus @default(MENUNGGU)
+  prioritas      Prioritas   @default(SEDANG)
+  diagnosaId     String?
+  catatanTeknisi String?     @db.Text
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  closedAt       DateTime?
+
+  // Relations
+  user        User              @relation("KasusUser", fields: [userId], references: [id])
+  teknisi     User?             @relation("KasusTeknisi", fields: [teknisiId], references: [id])
+  kerusakans  KasusKerusakan[]
+  attachments KasusAttachment[]
+  histories   KasusHistory[]
+
+  @@map("kasuses")
+}
+
+model KasusKerusakan {
+  id          String @id @default(uuid())
+  kasusId     String
+  kerusakanId String
+
+  // Relations
+  kasus     Kasus     @relation(fields: [kasusId], references: [id], onDelete: Cascade)
+  kerusakan Kerusakan @relation(fields: [kerusakanId], references: [id])
+
+  @@unique([kasusId, kerusakanId])
+  @@map("kasus_kerusakans")
+}
+
+model KasusAttachment {
+  id        String   @id @default(uuid())
+  kasusId   String
+  filename  String
+  filepath  String
+  mimetype  String
+  size      Int
+  createdAt DateTime @default(now())
+
+  // Relations
+  kasus Kasus @relation(fields: [kasusId], references: [id], onDelete: Cascade)
+
+  @@map("kasus_attachments")
+}
+
+model KasusHistory {
+  id        String   @id @default(uuid())
+  kasusId   String
+  action    String
+  oldValue  String?  @db.Text
+  newValue  String?  @db.Text
+  userId    String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  kasus Kasus @relation(fields: [kasusId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id])
+
+  @@map("kasus_histories")
+}
+
+enum KasusStatus {
+  MENUNGGU
+  DIPROSES
+  SELESAI
+  DITOLAK
+}
+
+enum Prioritas {
+  RENDAH
+  SEDANG
+  TINGGI
+  URGENT
+}
+
+// ==================== NOTIFIKASI ====================
+
+model Notifikasi {
+  id        String         @id @default(uuid())
+  userId    String
+  tipe      NotifikasiTipe
+  judul     String
+  pesan     String         @db.Text
+  severity  SeverityLevel  @default(SEDANG)
+  isRead    Boolean        @default(false)
+  data      String?        @db.Text
+  createdAt DateTime       @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifikasis")
+}
+
+enum NotifikasiTipe {
+  SYSTEM_HEALTH
+  DIAGNOSA_RESULT
+  KASUS_UPDATE
+  RULE_UPDATE
+  GENERAL
+}
+
+// ==================== FEEDBACK & SARAN ====================
+
+model Feedback {
+  id         String   @id @default(uuid())
+  userId     String
+  diagnosaId String?
+  rating     Int
+  komentar   String?  @db.Text
+  isHelpful  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("feedbacks")
+}
+
+model SaranRule {
+  id         String      @id @default(uuid())
+  userId     String
+  tipe       String
+  judul      String
+  deskripsi  String      @db.Text
+  data       String      @db.Text
+  status     SaranStatus @default(PENDING)
+  reviewNote String?     @db.Text
+  reviewedBy String?
+  reviewedAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("saran_rules")
+}
+
+enum SaranStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ==================== BACKUP ====================
+
+model Backup {
+  id        String   @id @default(uuid())
+  filename  String
+  filepath  String
+  size      Int
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@map("backups")
+}
